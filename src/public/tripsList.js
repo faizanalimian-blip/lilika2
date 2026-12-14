@@ -1,14 +1,13 @@
 import wixLocation from 'wix-location-frontend';
-import wixWindow from 'wix-window-frontend';
 import { getTrips } from 'backend/trips.web';
 
+// A full trip opens the same booking page, which then offers the waitlist.
 // Element IDs this code expects on the trips listing page.
 //   Repeater:       #tripsRepeater
 //   Inside it:      #tripImage, #tripTitle, #tripDates, #tripDuration, #tripPlace,
 //                   #tripLevel, #tripPlaces, #tripPrice, #tripButton
 //   Outside it:     #levelFilter, #activityFilter, #monthFilter (dropdowns), #emptyText (text)
 const BOOKING_PATH = '/reservation';
-const WAITLIST_LIGHTBOX = 'Waitlist';
 
 export async function initTripsList($w) {
   let allTrips = [];
@@ -46,7 +45,7 @@ export async function initTripsList($w) {
       $item('#tripPrice').text = trip.priceText;
       $item('#tripButton').label = trip.isFull ? "Liste d'attente" : 'Réserver';
 
-      $item('#tripButton').onClick(() => (trip.isFull ? openWaitlist(trip) : openBooking(trip)));
+      $item('#tripButton').onClick(() => openBooking(trip));
       $item('#tripImage').onClick(() => openDetails(trip));
       $item('#tripTitle').onClick(() => openDetails(trip));
     });
@@ -97,12 +96,6 @@ export async function initTripsList($w) {
 
   function openBooking(trip) {
     wixLocation.to(`${BOOKING_PATH}?trip=${encodeURIComponent(trip.slug)}`);
-  }
-
-  function openWaitlist(trip) {
-    wixWindow
-      .openLightbox(WAITLIST_LIGHTBOX, { tripId: trip._id, tripTitle: trip.title })
-      .catch((error) => console.error('Could not open the waitlist', error));
   }
 
   function openDetails(trip) {

@@ -28,6 +28,21 @@ async function findItem(collection, id) {
   }
 }
 
+/** Insurance price: a percent of the trip total, or a fixed amount per person. */
+export function insuranceCost(insurance, tripTotal, participants) {
+  if (!insurance) {
+    return 0;
+  }
+  const value = Number(insurance.value) || 0;
+  return insurance.type === 'percent' ? round2((tripTotal * value) / 100) : round2(value * participants);
+}
+
+/** Every insurance the customer can pick from, in display order. */
+export async function loadActiveInsurances() {
+  const { items } = await wixData.query(INSURANCES).eq('active', true).ascending('sortOrder').limit(20).find();
+  return items;
+}
+
 /** Loads the trip, option, insurance and settings for a booking and checks they can be booked. */
 export async function loadBookingContext({ tripId, optionId, insuranceId }) {
   const [trip, option, insurance, settings] = await Promise.all([
@@ -90,12 +105,7 @@ export function calculateQuote({
 
   const tripTotal = round2(unitPrice * participants);
 
-  let insuranceAmount = 0;
-  if (insurance) {
-    const value = Number(insurance.value) || 0;
-    insuranceAmount =
-      insurance.type === 'percent' ? round2((tripTotal * value) / 100) : round2(value * participants);
-  }
+  const insuranceAmount = insuranceCost(insurance, tripTotal, participants);
 
   const balanceDueDate = addDays(trip.startDate, -Number(settings.balanceDaysBefore));
   const forcedFull = dayNumber(today) >= dayNumber(balanceDueDate);
@@ -120,6 +130,7 @@ export function calculateQuote({
     total,
     paymentMode: mode,
     forcedFull,
+    deposit,
     dueNow,
     balanceDue,
     balanceDueDate: balanceDue > 0 ? balanceDueDate : null,
@@ -129,7 +140,11 @@ export function calculateQuote({
       total: formatMoney(total),
       dueNow: formatMoney(dueNow),
       balanceDue: formatMoney(balanceDue),
-      balanceDate: balanceDue > 0 ? formatLongDate(balanceDueDate) : ''
+      balanceDate: balanceDue > 0 ? formatLongDate(balanceDueDate) : '',
+      // What the deposit choice would look like, shown next to the "full payment" choice.
+      deposit: formatMoney(deposit),
+      depositBalance: formatMoney(round2(tripTotal - deposit)),
+      depositBalanceDate: formatLongDate(balanceDueDate)
     }
   };
 }

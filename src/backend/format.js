@@ -59,6 +59,19 @@ export function formatDuration(start, end) {
   return nights > 0 ? `${daysText} · ${nights} ${nights > 1 ? 'nuits' : 'nuit'}` : daysText;
 }
 
+// A Wix image field holds "wix:image://v1/<mediaId>/<fileName>#originWidth=...".
+// The booking element is not a Wix component, so it needs the public address of the picture.
+export function toStaticImageUrl(value) {
+  if (typeof value !== 'string' || !value) {
+    return '';
+  }
+  if (/^https?:\/\//.test(value)) {
+    return value;
+  }
+  const match = /^wix:image:\/\/v1\/([^/#]+)/.exec(value);
+  return match ? `https://static.wixstatic.com/media/${match[1]}` : '';
+}
+
 // 290 -> "290 €", 2600 -> "2 600 €", 24.65 -> "24,65 €"
 export function formatMoney(amount) {
   const isWhole = Math.abs(amount - Math.round(amount)) < 0.001;

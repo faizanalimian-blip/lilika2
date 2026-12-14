@@ -1,7 +1,7 @@
 import { Permissions, webMethod } from 'wix-web-module';
 import wixData from 'wix-data';
 import { mediaManager } from 'wix-media-backend';
-import { formatDateRange, formatLongDate, formatMoney, startOfTodayUtc } from 'backend/format';
+import { formatDateRange, formatLongDate, formatMoney, startOfTodayUtc, toStaticImageUrl } from 'backend/format';
 import { calculateQuote, loadBookingContext } from 'backend/pricing';
 import {
   countParticipants,
@@ -91,7 +91,10 @@ export const getBookingConfig = webMethod(Permissions.Anyone, async (slug) => {
       title: trip.title,
       dates: formatDateRange(trip.startDate, trip.endDate || trip.startDate),
       place: [trip.location, trip.lodging].filter(Boolean).join(' · '),
-      placesLeft
+      level: trip.level || '',
+      image: toStaticImageUrl(trip.image),
+      placesLeft,
+      isFull: placesLeft <= 0
     },
     options: optionsResult.items.map((option) => ({
       _id: option._id,
